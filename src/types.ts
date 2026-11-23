@@ -14,7 +14,7 @@ interface QuestionBase {
   explanation?: string
 }
 
-/** fill_blank / find_fix: a code snippet the learner works on. */
+/** fill_blank / find_fix / code_choice: a code snippet the learner works on. */
 interface ProgrammingBase extends QuestionBase {
   description: string
   code: string
@@ -45,7 +45,7 @@ export interface FindFixQuestion extends ProgrammingBase {
   errors: CodeError[]
 }
 
-/** multiple_choice / calculation / param_count / open_ended: a prompt plus a type-specific answer. */
+/** multiple_choice / calculation / param_count / generated_calc / open_ended: a prompt plus a type-specific answer. */
 interface ConceptualBase extends QuestionBase {
   prompt: string
   /** Supporting material (model definition, matrix, shapes) shown in a code block. */
@@ -87,8 +87,57 @@ export interface OpenEndedQuestion extends ConceptualBase {
   key_points: string[]
 }
 
-export type ProgrammingQuestion = FillBlankQuestion | FindFixQuestion
-export type ConceptualQuestion = MultipleChoiceQuestion | CalculationQuestion | OpenEndedQuestion
+/** One `<<SLOT:id>>` of a code_choice question: pick the right line out of a randomly assembled list. */
+export interface CodeSlot {
+  id: string
+  /** Short description of what the line must do, shown above the options. Must not leak the answer. */
+  label?: string
+  /** EVERY acceptable line. One of them (random) is always among the options shown. */
+  answers: string[]
+  /** The pool of wrong lines; a random subset fills the remaining options. */
+  distractors: { text: string; why: string }[]
+  /** How many options to show (the answer plus show-1 distractors). Default 4. */
+  show?: number
+  /** Why the correct line is right (shown after checking). */
+  explanation?: string
+}
+
+/** Pick the missing line(s) of a snippet from a shuffled list that is re-drawn every time the question is shown. */
+export interface CodeChoiceQuestion extends ProgrammingBase {
+  type: 'code_choice'
+  slots: CodeSlot[]
+}
+
+/** How a generated_calc variable gets its value. Variables are drawn in declaration order. */
+export type VariableSpec =
+  | { choices: number[] }
+  | { min: number; max: number; step?: number }
+  | { formula: string }
+
+export interface FormulaPart {
+  id: string
+  label?: string
+  /** Formula over the variables; evaluated per instance to give the correct answer. */
+  formula: string
+  tolerance?: number
+  unit?: string
+}
+
+/** A calculation whose numbers are drawn at random each time; the answers are computed by formulas. */
+export interface GeneratedCalcQuestion extends ConceptualBase {
+  type: 'generated_calc'
+  variables: Record<string, VariableSpec>
+  /** Formulas that must all be non-zero (true) for a draw to be accepted; otherwise it is re-drawn. */
+  constraints?: string[]
+  parts: FormulaPart[]
+}
+
+export type ProgrammingQuestion = FillBlankQuestion | FindFixQuestion | CodeChoiceQuestion
+export type ConceptualQuestion =
+  | MultipleChoiceQuestion
+  | CalculationQuestion
+  | GeneratedCalcQuestion
+  | OpenEndedQuestion
 export type Question = ProgrammingQuestion | ConceptualQuestion
 export type QuestionType = Question['type']
 
