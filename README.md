@@ -8,9 +8,11 @@ No backend — questions and the PyTorch reference are JSON files fetched at run
 |---|---|---|
 | `fill_blank` **Fill in the blanks** | type the missing line(s)/expressions | automatically, many valid answers |
 | `find_fix` **Identify & correct** | flag the buggy lines and type the fix | automatically |
+| `code_choice` **Pick the line** | pick each missing line of a snippet from a list; the options are re-drawn every time | automatically, all-or-nothing per question |
 | `multiple_choice` **Multiple choice** | pick one option, or tick all that apply | automatically, all-or-nothing |
 | `calculation` **Calculation** | type a number or an expression (`432*6+6`) | automatically, optional tolerance |
 | `param_count` **Parameter counting** | same, for trainable-parameter / weight counts | automatically, exact |
+| `generated_calc` **Randomized calculation** | like `calculation`, but the numbers are drawn at random each time and the answers are computed by formulas; "🎲 New numbers" re-rolls | automatically, optional tolerance |
 | `open_ended` **Open-ended** | write an answer, reveal the model answer, tick the key points you covered | self-graded |
 
 - Every conceptual question (all types except the two code ones) has a **required explanation**:
@@ -18,6 +20,9 @@ No backend — questions and the PyTorch reference are JSON files fetched at run
   **each** wrong option.
 - Code questions accept *multiple valid answers*, show a description of what the snippet does and
   have progressive hints.
+- **Randomized questions** differ every time they are shown. `code_choice` keeps a pool of accepted lines and
+  of wrong lines per slot and offers one accepted line plus random distractors (shuffled); `generated_calc` draws its numbers from
+  declared ranges (with constraints such as "divides evenly"). Both have a re-roll button ("🎲 Shuffle options" / "🎲 New numbers").
 - Filter by **question type** and by **category** (script / source document) in the sidebar; both
   are remembered (the app stores what you switched *off*, so newly generated files appear by default).
 - A searchable **PyTorch reference** opens as a side panel without leaving the question.
@@ -65,6 +70,10 @@ npm run validate                               # reports file:line + problem; fi
   `curl https://api.anthropic.com/v1/messages/batches -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01" -H "content-type: application/json" -d @generated/batch_requests.json`.
   Each request's `custom_id` is the prompt name; save each result's text as `generated/outputs/<custom_id>.jsonl`
   (the `.partN` dots in prompt names become `_` in the id, rename accordingly).
+- **Randomized questions** (`code_choice`, `generated_calc`): give an agent [`docs/AI_PROMPT_RANDOMIZED.md`](docs/AI_PROMPT_RANDOMIZED.md)
+  (schema, formula language, quality rules, procedure). `public/data/questions/examples_randomized.jsonl` has 5 hand-checked
+  examples; `npm run validate` instantiates 200 random draws of every `generated_calc` and checks every `code_choice` slot, so a
+  broken template fails the build, not the learner.
 - PDFs are turned into text with `pdftotext` (poppler); if it is missing the prompt tells you to
   attach the PDF instead.
 - **Slide references**: an optional `slides: [{deck, page}]` field points to the lecture slides behind a question
@@ -102,6 +111,10 @@ src/hooks/usePractice.ts  shuffled infinite queue
 scripts/build-prompts.mjs, import-questions.mjs   bulk generation helpers (see above)
 docs/AI_PROMPT_QUESTIONS*.md   prompt templates for quizzes / general assignments
 src/lib/numeric.ts      safe expression parser + tolerance grading for calculation questions
-src/components/         QuestionView, FillBlank, FindFix, MultipleChoice, Calculation, OpenEnded,
+src/lib/formula.ts      author-side formula language ({{ }} placeholders, variables, constraints, answers)
+src/lib/generate.ts     generated_calc: draw variables, check constraints, build a concrete calculation
+src/lib/codeChoice.ts   code_choice: assemble the shuffled options of each slot, grading
+src/lib/random.ts       seedable RNG (a seed makes any instance reproducible)
+src/components/         QuestionView, FillBlank, FindFix, CodeChoice, MultipleChoice, Calculation, OpenEnded,
                         ExplanationBlock, RichText, Hints, TypeFilter, CategoryFilter, ReferencePanel
 ```
