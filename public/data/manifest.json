@@ -18,7 +18,8 @@
     "questions/quiz2_b_answers.jsonl",
     "questions/extra_param_count.jsonl",
     "questions/extra_calculation.jsonl",
-    "questions/examples_conceptual.jsonl"
+    "questions/examples_conceptual.jsonl",
+    "questions/examples_randomized.jsonl"
   ],
   "reference": "pytorch_reference.json"
 }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "question.schema.json",
   "title": "Practice question",
-  "description": "One question. In a .jsonl file each line is one of these objects; in a .json file the top level is an array of them. Programming types (fill_blank, find_fix) and conceptual types (multiple_choice, calculation, param_count, open_ended) share the common fields but use different content fields - see the 'allOf' rules at the bottom.",
+  "description": "One question. In a .jsonl file each line is one of these objects; in a .json file the top level is an array of them. Programming types (fill_blank, find_fix, code_choice) and conceptual types (multiple_choice, calculation, param_count, generated_calc, open_ended) share the common fields but use different content fields - see the 'allOf' rules at the bottom.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "type", "category", "title"],
@@ -13,8 +13,8 @@
       "description": "Unique across ALL question files. e.g. 'lin-reg-train-loop-01'."
     },
     "type": {
-      "enum": ["fill_blank", "find_fix", "multiple_choice", "calculation", "param_count", "open_ended"],
-      "description": "fill_blank / find_fix: programming. multiple_choice: closed question with options. calculation: free numeric answer(s) (loss values, output shapes, ...). param_count: like calculation but about trainable-parameter / weight counts. open_ended: free text, self-graded against a model answer."
+      "enum": ["fill_blank", "find_fix", "code_choice", "multiple_choice", "calculation", "param_count", "generated_calc", "open_ended"],
+      "description": "fill_blank / find_fix: programming, the learner types code. code_choice: programming, the learner picks each missing line from a list that is re-drawn every time the question is shown. multiple_choice: closed question with options. calculation: free numeric answer(s) (loss values, output shapes, ...) with FIXED numbers. param_count: like calculation but about trainable-parameter / weight counts. generated_calc: like calculation, but the numbers are drawn at random each time and the answers are computed by formulas. open_ended: free text, self-graded against a model answer."
     },
     "category": {
       "type": "string",
@@ -41,17 +41,17 @@
     "tags": { "type": "array", "items": { "type": "string" } },
     "code": {
       "type": "string",
-      "description": "Programming types: Python source, lines separated by \\n (fill_blank: contains <<BLANK:id>> markers; find_fix: the BUGGY code). Other types: optional supporting material shown in a code block under the prompt - a model definition, a matrix, a shape table. Must NOT contain <<BLANK:...>> markers."
+      "description": "Programming types: Python source, lines separated by \\n (fill_blank: contains <<BLANK:id>> markers; find_fix: the BUGGY code; code_choice: contains <<SLOT:id>> markers). Other types: optional supporting material shown in a code block under the prompt - a model definition, a matrix, a shape table (generated_calc: may contain {{ }} placeholders). Must NOT contain <<BLANK:...>> or <<SLOT:...>> markers."
     },
     "hints": {
       "type": "array",
       "minItems": 1,
       "items": { "type": "string", "minLength": 1 },
-      "description": "Ordered from vague to specific. Revealed one at a time. The last hint may be nearly the answer. Required for programming types, optional for the others."
+      "description": "Ordered from vague to specific. Revealed one at a time. The last hint may be nearly the answer. Required for programming types, optional for the others. generated_calc: may contain {{ }} placeholders."
     },
     "explanation": {
       "type": "string",
-      "description": "Shown after checking / revealing. Programming types: optional, why the answer is what it is. multiple_choice / calculation / param_count / open_ended: REQUIRED - the full reasoning (why the correct answer is right and, for multiple_choice, why the others are wrong; or the worked calculation)."
+      "description": "Shown after checking / revealing. Programming types: optional, why the answer is what it is. multiple_choice / calculation / param_count / open_ended: REQUIRED - the full reasoning (why the correct answer is right and, for multiple_choice, why the others are wrong; or the worked calculation). generated_calc: write the worked calculation with {{ }} placeholders so it shows the drawn numbers."
     },
     "related_reference": {
       "type": "array",
@@ -76,7 +76,7 @@
     "prompt": {
       "type": "string",
       "minLength": 1,
-      "description": "Non-programming types: the question text. Plain text; `inline code`, **bold**, $inline LaTeX$ and $$display LaTeX$$ (KaTeX) are rendered. In JSON, double every LaTeX backslash (\\times, \\frac). A blank line starts a new paragraph."
+      "description": "Non-programming types: the question text (generated_calc: with {{ }} placeholders for the drawn values). Plain text; `inline code`, **bold**, $inline LaTeX$ and $$display LaTeX$$ (KaTeX) are rendered. In JSON, double every LaTeX backslash (\\times, \\frac). A blank line starts a new paragraph."
     },
     "selection": {
       "enum": ["single", "multiple"],
@@ -106,19 +106,44 @@
       "type": "array",
       "minItems": 1,
       "maxItems": 6,
-      "description": "calculation / param_count only. One numeric answer box per entry.",
+      "description": "calculation / param_count / generated_calc. One numeric answer box per entry. calculation / param_count give the fixed 'value'; generated_calc gives a 'formula' instead (never both).",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "value"],
+        "required": ["id"],
         "properties": {
           "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
-          "label": { "type": "string", "description": "What this box asks for, e.g. 'in_features' or 'Total trainable parameters'. Required when there is more than one part." },
-          "value": { "type": "number", "description": "The correct answer." },
+          "label": { "type": "string", "description": "What this box asks for, e.g. 'in_features' or 'Total trainable parameters'. Required when there is more than one part. generated_calc: may contain {{ }} placeholders (plain text, no math)." },
+          "value": { "type": "number", "description": "calculation / param_count only. The correct answer." },
+          "formula": { "type": "string", "minLength": 1, "description": "generated_calc only. Formula over the question's variables that yields the correct answer, e.g. 'floor((H + 2*p - k)/s) + 1'. See 'variables' for the formula language." },
           "tolerance": { "type": "number", "minimum": 0, "description": "Accepted absolute error. Default 0 = exact (use for counts and shapes). For decimals set e.g. 0.005 when 2 decimals are expected." },
           "unit": { "type": "string", "description": "Optional text shown after the input, e.g. 'parameters'." }
         }
       }
+    },
+    "variables": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+      "description": "generated_calc only. The numbers that change every time the question is shown, drawn in the order written (so a later variable may use earlier ones). Each entry is ONE of: {\"choices\": [numbers]} (pick one), {\"min\", \"max\", \"step\"?} (random value min, min+step, ... <= max; step defaults to 1), or {\"formula\": \"...\"} (derived from earlier variables). Names must not be a function name or the constants pi / e. FORMULA LANGUAGE (used in variables, constraints, parts[].formula and {{ }}): numbers, variable names, + - * / % ^ (** also means power), parentheses, comparisons < <= > >= == != (result 1 or 0), && || ! (1 or 0), constants pi and e, and the functions floor ceil round trunc abs sign sqrt exp ln log (natural) log2 log10 pow(a,b) min(a,b,...) max(a,b,...). Division by zero or a non-finite result is an error.",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "object", "additionalProperties": false, "required": ["choices"], "properties": { "choices": { "type": "array", "minItems": 2, "items": { "type": "number" } } } },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["min", "max"],
+            "properties": { "min": { "type": "number" }, "max": { "type": "number" }, "step": { "type": "number", "exclusiveMinimum": 0 } }
+          },
+          { "type": "object", "additionalProperties": false, "required": ["formula"], "properties": { "formula": { "type": "string", "minLength": 1 } } }
+        ]
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "generated_calc only. Formulas over the variables that must all be non-zero (true) for a draw to be accepted, otherwise everything is re-drawn. Use them to keep the numbers sensible, e.g. '(H + 2*p - k) % s == 0' (exact division) or 'k <= H + 2*p'. Keep them satisfiable by a reasonable fraction of draws."
     },
     "model_answer": {
       "type": "string",
@@ -131,6 +156,43 @@
       "maxItems": 8,
       "items": { "type": "string", "minLength": 1 },
       "description": "open_ended only. The checklist a good answer must hit; the learner ticks the ones they covered when self-grading."
+    },
+
+    "slots": {
+      "type": "array",
+      "minItems": 1,
+      "description": "code_choice only. One entry per <<SLOT:id>> marker in 'code'. Every time the question is shown, each slot offers ONE randomly chosen entry of 'answers' plus randomly chosen 'distractors', shuffled; the correct line is always among them.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "answers", "distractors"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+          "label": { "type": "string", "minLength": 1, "description": "Optional short description of what the line must do, shown next to the options, e.g. 'clear the old gradients'. Must not give the answer away." },
+          "answers": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 },
+            "description": "EVERY acceptable line (different spellings, equivalent forms), without indentation; the marker's position supplies it. Only one of them is shown at a time, so all must be equally correct in context. Multi-line answers use \\n."
+          },
+          "distractors": {
+            "type": "array",
+            "minItems": 3,
+            "description": "The pool of WRONG lines (at least 3; more is better, 6-10 gives plenty of variety). A random subset is shown. Each must be plausible (a typical mistake or a near miss) and unambiguously wrong in this context - never equivalent to an accepted answer.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["text", "why"],
+              "properties": {
+                "text": { "type": "string", "minLength": 1, "description": "The wrong line, as it would appear in code (no indentation, no letter label)." },
+                "why": { "type": "string", "minLength": 10, "description": "The specific reason this line is wrong HERE (what it would do instead / the error it raises). Shown after checking. Never refer to other options." }
+              }
+            }
+          },
+          "show": { "type": "integer", "minimum": 2, "maximum": 6, "description": "How many options to display: the answer plus show-1 distractors. Default 4. Must not exceed 1 + the number of distractors." },
+          "explanation": { "type": "string", "minLength": 10, "description": "Why the correct line is right, shown next to it after checking." }
+        }
+      }
     },
 
     "blanks": {
@@ -183,39 +245,52 @@
   },
   "allOf": [
     {
-      "if": { "properties": { "type": { "enum": ["fill_blank", "find_fix"] } }, "required": ["type"] },
+      "if": { "properties": { "type": { "enum": ["fill_blank", "find_fix", "code_choice"] } }, "required": ["type"] },
       "then": {
         "required": ["description", "code", "hints"],
-        "not": { "anyOf": [{ "required": ["prompt"] }, { "required": ["selection"] }, { "required": ["options"] }, { "required": ["parts"] }, { "required": ["model_answer"] }, { "required": ["key_points"] }] }
+        "not": { "anyOf": [{ "required": ["prompt"] }, { "required": ["selection"] }, { "required": ["options"] }, { "required": ["parts"] }, { "required": ["model_answer"] }, { "required": ["key_points"] }, { "required": ["variables"] }, { "required": ["constraints"] }] }
       }
     },
     {
       "if": { "properties": { "type": { "const": "fill_blank" } }, "required": ["type"] },
-      "then": { "required": ["blanks"], "not": { "required": ["errors"] } }
+      "then": { "required": ["blanks"], "not": { "anyOf": [{ "required": ["errors"] }, { "required": ["slots"] }] } }
     },
     {
       "if": { "properties": { "type": { "const": "find_fix" } }, "required": ["type"] },
-      "then": { "required": ["errors"], "not": { "required": ["blanks"] } }
+      "then": { "required": ["errors"], "not": { "anyOf": [{ "required": ["blanks"] }, { "required": ["slots"] }] } }
     },
     {
-      "if": { "properties": { "type": { "enum": ["multiple_choice", "calculation", "param_count", "open_ended"] } }, "required": ["type"] },
+      "if": { "properties": { "type": { "const": "code_choice" } }, "required": ["type"] },
+      "then": { "required": ["slots"], "not": { "anyOf": [{ "required": ["blanks"] }, { "required": ["errors"] }] } }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["multiple_choice", "calculation", "param_count", "generated_calc", "open_ended"] } }, "required": ["type"] },
       "then": {
         "required": ["prompt", "explanation"],
         "properties": { "explanation": { "type": "string", "minLength": 30 } },
-        "not": { "anyOf": [{ "required": ["description"] }, { "required": ["blanks"] }, { "required": ["errors"] }] }
+        "not": { "anyOf": [{ "required": ["description"] }, { "required": ["blanks"] }, { "required": ["errors"] }, { "required": ["slots"] }] }
       }
     },
     {
       "if": { "properties": { "type": { "const": "multiple_choice" } }, "required": ["type"] },
       "then": {
         "required": ["selection", "options"],
-        "not": { "anyOf": [{ "required": ["parts"] }, { "required": ["model_answer"] }, { "required": ["key_points"] }] }
+        "not": { "anyOf": [{ "required": ["parts"] }, { "required": ["model_answer"] }, { "required": ["key_points"] }, { "required": ["variables"] }, { "required": ["constraints"] }] }
       }
     },
     {
       "if": { "properties": { "type": { "enum": ["calculation", "param_count"] } }, "required": ["type"] },
       "then": {
         "required": ["parts"],
+        "properties": { "parts": { "type": "array", "items": { "type": "object", "required": ["value"], "not": { "required": ["formula"] } } } },
+        "not": { "anyOf": [{ "required": ["selection"] }, { "required": ["options"] }, { "required": ["model_answer"] }, { "required": ["key_points"] }, { "required": ["variables"] }, { "required": ["constraints"] }] }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "generated_calc" } }, "required": ["type"] },
+      "then": {
+        "required": ["parts", "variables"],
+        "properties": { "parts": { "type": "array", "items": { "type": "object", "required": ["formula"], "not": { "required": ["value"] } } } },
         "not": { "anyOf": [{ "required": ["selection"] }, { "required": ["options"] }, { "required": ["model_answer"] }, { "required": ["key_points"] }] }
       }
     },
@@ -223,7 +298,7 @@
       "if": { "properties": { "type": { "const": "open_ended" } }, "required": ["type"] },
       "then": {
         "required": ["model_answer", "key_points"],
-        "not": { "anyOf": [{ "required": ["selection"] }, { "required": ["options"] }, { "required": ["parts"] }] }
+        "not": { "anyOf": [{ "required": ["selection"] }, { "required": ["options"] }, { "required": ["parts"] }, { "required": ["variables"] }, { "required": ["constraints"] }] }
       }
     }
   ]
