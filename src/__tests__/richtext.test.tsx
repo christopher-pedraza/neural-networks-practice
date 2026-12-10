@@ -58,7 +58,7 @@ describe('LaTeX example question', () => {
     const { readFileSync } = await import('node:fs')
     const { parseQuestions } = await import('../lib/data')
     const { QuestionView } = await import('../components/QuestionView')
-    const text = readFileSync('public/data/questions/examples_conceptual.jsonl', 'utf8')
+    const text = readFileSync('public/data/questions/archived/examples_conceptual.jsonl', 'utf8')
     const q = parseQuestions(text, 'examples_conceptual.jsonl').find((x) => x.id === 'latex-check-linear-layer-01')!
     const { container } = render(<QuestionView q={q} onGraded={() => {}} onNext={() => {}} onOpenReference={() => {}} />)
     expect(container.querySelectorAll('.katex-display')).toHaveLength(1)

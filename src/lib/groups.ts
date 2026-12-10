@@ -9,7 +9,11 @@ const GROUP_RULES: { group: string; test: RegExp }[] = [
   { group: 'Programming assignments', test: /^(p|pa)\s?\d/i },
   // Practice material that is NOT from a graded homework/quiz (kept apart so the originals stay reviewable).
   { group: 'Extra practice', test: /^extra/i },
+  // Questions kept for reference but not studied: listed last and switched off until you tick them.
+  { group: 'Archived', test: /^archived/i },
 ]
+
+export const isArchived = (category: string) => /^archived/i.test(category)
 
 export const GROUP_ORDER = GROUP_RULES.map((r) => r.group)
 export const FALLBACK_GROUP = 'Other'

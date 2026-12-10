@@ -13,7 +13,7 @@ Use this prompt when an AI agent with access to the repository (Claude Code, Cod
 questions. Give the agent everything below the line and fill in the **Scope** line. Reference material:
 [`schema/question.schema.json`](../schema/question.schema.json) (authoritative field definitions - read the
 `slots`, `variables`, `constraints` and `parts` descriptions) and the working examples in
-`public/data/questions/examples_randomized.jsonl`.
+`public/data/questions/archived/examples_randomized.jsonl`.
 
 ---
 
@@ -23,7 +23,7 @@ Training* course). Work autonomously and finish the whole scope.
 ## Scope
 <!-- Replace with what to write, e.g.:
      "code_choice questions from the notebooks behind public/data/questions/pa3_notebook.jsonl, 2-3 slots each, about 15 questions"
-     "generated_calc versions of the fixed-number questions in public/data/questions/extra_calculation.jsonl and extra_param_count.jsonl"
+     "generated_calc versions of the fixed-number questions in public/data/questions/archived/extra_calculation.jsonl and extra_param_count.jsonl"
      "10 generated_calc questions on convolution/pooling output sizes and parameter counts, 10 on loss/gradient arithmetic" -->
 Write: **<what and how many>**
 

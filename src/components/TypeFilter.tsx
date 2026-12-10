@@ -21,7 +21,7 @@ export function TypeFilter({ counts, selected, onChange }: Props) {
       <div className="filter-head">
         <h3>Question types</h3>
         <div>
-          <button type="button" className="linkbtn" onClick={() => onChange(new Set(available.map((t) => t.type)))}>
+          <button type="button" className="linkbtn" onClick={() => onChange(new Set([...selected, ...available.map((t) => t.type)]))}>
             All
           </button>
           {' · '}

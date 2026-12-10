@@ -25,6 +25,8 @@ No backend — questions and the PyTorch reference are JSON files fetched at run
   declared ranges (with constraints such as "divides evenly"). Both have a re-roll button ("🎲 Shuffle options" / "🎲 New numbers").
 - Filter by **question type** and by **category** (script / source document) in the sidebar; both
   are remembered (the app stores what you switched *off*, so newly generated files appear by default).
+  Categories starting with `Archived` are the exception: they are off by default, "All" skips them, and
+  you switch them on one by one. Their files are in `public/data/questions/archived/`.
 - A searchable **PyTorch reference** opens as a side panel without leaving the question.
 - Infinite practice mode (shuffled, reshuffles when exhausted).
 
@@ -71,7 +73,7 @@ npm run validate                               # reports file:line + problem; fi
   Each request's `custom_id` is the prompt name; save each result's text as `generated/outputs/<custom_id>.jsonl`
   (the `.partN` dots in prompt names become `_` in the id, rename accordingly).
 - **Randomized questions** (`code_choice`, `generated_calc`): give an agent [`docs/AI_PROMPT_RANDOMIZED.md`](docs/AI_PROMPT_RANDOMIZED.md)
-  (schema, formula language, quality rules, procedure). `public/data/questions/examples_randomized.jsonl` has 5 hand-checked
+  (schema, formula language, quality rules, procedure). `public/data/questions/archived/examples_randomized.jsonl` has 5 hand-checked
   examples; `npm run validate` instantiates 200 random draws of every `generated_calc` and checks every `code_choice` slot, so a
   broken template fails the build, not the learner.
 - PDFs are turned into text with `pdftotext` (poppler); if it is missing the prompt tells you to
@@ -79,8 +81,8 @@ npm run validate                               # reports file:line + problem; fi
 - **Slide references**: an optional `slides: [{deck, page}]` field points to the lecture slides behind a question
   (shown as text, "slide N" = the number printed on the slide, which is what your notes use; the PDFs are not served). Use [`docs/AI_PROMPT_SLIDES.md`](docs/AI_PROMPT_SLIDES.md)
   to have an agent add them; `node scripts/merge-slides.mjs <mapping.json> <questions.jsonl>` merges a mapping.
-- `public/data/questions/examples_conceptual.jsonl` holds 8 hand-checked example questions (one per type
-  from Quiz 1A / General Assignment 6). Delete it (and its manifest line) once you have generated the real files.
+- `public/data/questions/archived/examples_conceptual.jsonl` holds 8 hand-checked example questions (one per type
+  from Quiz 1A / General Assignment 6).
 - Question text supports `` `inline code` ``, `**bold**`, blank-line paragraphs and **LaTeX math** (`$x$` inline, `$$...$$` display, rendered by KaTeX; backslashes must be doubled in JSONL, e.g. `\\times`)
 
 Schemas: [`schema/question.schema.json`](schema/question.schema.json),

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { groupCategories } from '../lib/groups'
+import { groupCategories, isArchived } from '../lib/groups'
 
 interface Props {
   counts: Map<string, number>
@@ -54,7 +54,7 @@ export function CategoryFilter({ counts, selected, onChange }: Props) {
       <div className="filter-head">
         <h3>Categories</h3>
         <div>
-          <button type="button" className="linkbtn" onClick={() => onChange(new Set(all))}>
+          <button type="button" className="linkbtn" onClick={() => onChange(new Set(all.filter((c) => !isArchived(c))))}>
             All
           </button>
           {' · '}

@@ -42,8 +42,8 @@ finish the whole job.
 - All arithmetic re-derived by you; shapes/parameter counts recomputed with the formulas.
 - LaTeX only inside `$...$` / `$$...$$` with every backslash doubled in the JSON (`\\times`); no `Option A` / `**Selected**` text; `id`s unique across all files.
 - Do not modify existing question files, the schema, the validator, or the app code.
-- `public/data/questions/examples_conceptual.jsonl` contains hand-written examples from Quiz 1A. If
-  your generated Quiz 1A file covers the same questions, delete that examples file and its manifest entry.
+- `public/data/questions/archived/examples_conceptual.jsonl` contains hand-written examples from Quiz 1A;
+  use them as a format reference only.
 
 ## Final report
 Counts per source file and per type, the omissions list, anything you were unsure about (with the

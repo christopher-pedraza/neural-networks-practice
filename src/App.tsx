@@ -8,6 +8,7 @@ import { TypeFilter } from './components/TypeFilter'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { QuestionView } from './components/QuestionView'
 import { ReferencePanel } from './components/ReferencePanel'
+import { isArchived } from './lib/groups'
 import type { QuestionType } from './types'
 
 // Both store what the user switched OFF, so newly added categories/types show up by default.
@@ -46,14 +47,17 @@ function Practice({ data }: { data: LoadedData }) {
     return m
   }, [data.questions])
 
+  const [selected, setSelected] = usePersistedSelection(CATEGORIES_KEY, [...counts.keys()], isArchived)
+  const allTypes = useMemo(() => [...new Set(data.questions.map((q) => q.type))], [data.questions])
+  const [selectedTypes, setSelectedTypes] = usePersistedSelection<QuestionType>(TYPES_KEY, allTypes)
+
+  // Archived questions only count towards the type list while their category is switched on.
   const typeCounts = useMemo(() => {
     const m = new Map<QuestionType, number>()
-    for (const q of data.questions) m.set(q.type, (m.get(q.type) ?? 0) + 1)
+    for (const q of data.questions)
+      if (!isArchived(q.category) || selected.has(q.category)) m.set(q.type, (m.get(q.type) ?? 0) + 1)
     return m
-  }, [data.questions])
-
-  const [selected, setSelected] = usePersistedSelection(CATEGORIES_KEY, [...counts.keys()])
-  const [selectedTypes, setSelectedTypes] = usePersistedSelection<QuestionType>(TYPES_KEY, [...typeCounts.keys()])
+  }, [data.questions, selected])
 
   const pool = useMemo(
     () => data.questions.filter((q) => selected.has(q.category) && selectedTypes.has(q.type)),

@@ -185,3 +185,35 @@ describe('App navigation and progress', () => {
     expect(screen.getByLabelText('Hide answered')).not.toBeChecked()
   })
 })
+
+describe('Archived categories', () => {
+  const archived = JSON.stringify({ ...JSON.parse(sample.split('\n')[0]), id: 'old-1', category: 'Archived: old.py' })
+
+  it('are off by default, stay out of "All", and remember being switched on', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const body = url.endsWith('manifest.json')
+          ? JSON.stringify({ questionFiles: ['questions/sample.jsonl'], reference: 'ref.json' })
+          : url.endsWith('ref.json')
+            ? reference
+            : `${sample}\n${archived}`
+        return new Response(body, { status: 200 })
+      }),
+    )
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+    const cat = await screen.findByRole('navigation', { name: 'Categories' })
+    const box = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all in Archived' })
+    expect(box()).not.toBeChecked()
+    await user.click(within(cat).getByRole('button', { name: 'All' }))
+    expect(box()).not.toBeChecked()
+    await user.click(box())
+    expect(box()).toBeChecked()
+    unmount()
+
+    render(<App />)
+    await screen.findByRole('navigation', { name: 'Categories' })
+    expect(box()).toBeChecked()
+  })
+})

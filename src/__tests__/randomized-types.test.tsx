@@ -11,7 +11,7 @@ import { makeRng, rerollSeed } from '../lib/random'
 import { parseQuestions } from '../lib/data'
 import type { CodeChoiceQuestion, CodeSlot, GeneratedCalcQuestion, Question } from '../types'
 
-const examples = parseQuestions(readFileSync('public/data/questions/examples_randomized.jsonl', 'utf8'), 'x.jsonl')
+const examples = parseQuestions(readFileSync('public/data/questions/archived/examples_randomized.jsonl', 'utf8'), 'x.jsonl')
 
 describe('evalFormula', () => {
   it('follows precedence, associativity and parentheses', () => {
